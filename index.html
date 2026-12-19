@@ -73,6 +73,7 @@ progress::-webkit-progress-bar{background:#ded5bf}progress::-webkit-progress-val
 .route-nav a:hover,.route-nav a[aria-current]{background:var(--stone)}
 .route-nav a[aria-current]{box-shadow:inset 3px 0 #76532a}
 .route-nav .num{font-family:var(--display);font-size:1.4rem;color:#6a4f2f}
+.route-nav .mechanic-nav{display:flex;margin-top:8px;color:#344e36;text-decoration:underline}
 .stage-count{font-size:.73rem;color:var(--muted)}
 .stage{border-top:2px solid #485443;padding-top:17px}
 .stage + .stage{margin-top:38px}
@@ -90,7 +91,12 @@ progress::-webkit-progress-bar{background:#ded5bf}progress::-webkit-progress-val
 .check[data-state=pending] h4{color:var(--rust)}
 .check-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
 .choices{display:flex;gap:6px}
-.choice,.part-select{color:var(--ink);background:transparent;border:1px solid #a59c87;padding:7px 10px;min-height:44px;font-weight:700;font-size:.79rem}
+.choice,.part-select,.item-result{color:var(--ink);background:transparent;border:1px solid #a59c87;padding:7px 10px;min-height:44px;font-weight:700;font-size:.79rem}
+.item-result{background:var(--paper);max-width:100%}
+.item-result[data-result=ok]{border-color:#35513b;color:#284530}
+.item-result[data-result=attention],.item-result[data-result=pause],.item-result[data-result=pending]{border-color:#7e3f29;color:#713820}
+.after-purchase{margin-top:18px;padding:14px;border:1px solid var(--line)}
+.after-purchase>p{color:var(--muted);font-size:.9rem}
 .choice:hover,.part-select:hover{background:var(--stone)}
 .choice[aria-pressed=true][data-value=done]{background:#35513b;border-color:#35513b;color:#fff}
 .choice[aria-pressed=true][data-value=pending]{background:#7e3f29;border-color:#7e3f29;color:#fff}
@@ -139,6 +145,17 @@ summary{cursor:pointer;font-weight:670;display:list-item;min-height:44px;padding
 @media(prefers-reduced-motion:no-preference){.part-card{animation:show-detail .16s ease-out both}}
 @keyframes show-detail{from{opacity:.78}to{opacity:1}}
 .summary-count{margin-bottom:14px;color:var(--muted);font-weight:680}
+.visit-score,.optional-score{margin-bottom:18px;padding:16px;border:1px solid var(--line);border-top:3px solid #485443}
+.visit-score h3,.optional-score h3{margin-bottom:10px}
+#score-status{font-weight:760;margin-bottom:8px}
+.score-areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0;list-style:none}
+.score-areas li{padding:8px 10px;border:1px solid var(--line)}
+.score-areas span{display:block;color:var(--muted);font-size:.84rem}
+.score-warning{padding:8px 12px;margin:6px 0 12px}
+.score-warning ul,#attention-list{padding-left:24px;margin:4px 0 0}
+.score-warning a,#attention-list a{display:inline-flex;min-height:44px;align-items:center}
+#visit-attention,.optional-score,.score-method{margin-top:14px}
+.score-method p+p{margin-top:8px}
 .summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:23px}
 .summary-grid>div{border-top:2px solid #485443;padding:15px 0}
 .summary-grid h3{margin-bottom:.6rem}.summary-grid p+p{margin-top:.6rem}
@@ -180,6 +197,7 @@ footer{background:var(--pine-deep);color:var(--paper);padding-block:30px;font-si
   .atlas .section-head{display:grid;gap:12px}
   .section-head h2{font-size:clamp(2.25rem,9.4vw,4rem)}
   .progress-link{flex-shrink:0;margin-top:0}
+  .score-areas{grid-template-columns:1fr}
 }
 @media(max-width:360px){
   .wrap{width:calc(100% - 26px)}.top nav{gap:9px}
@@ -229,7 +247,7 @@ footer{background:var(--pine-deep);color:var(--paper);padding-block:30px;font-si
     </section>
     <aside class="case">
       <div class="wrap case-inner">
-        <div><strong>Indicação da oficina</strong><p>O mecânico de confiança em Registro já viu a moto e a recomendou. Confira o que ele avaliou e siga pelo que ficou em aberto.</p></div>
+        <div><strong>Indicação da oficina</strong><p>O mecânico de confiança em Registro já viu a moto e a recomendou. Faça sua vistoria agora e deixe as perguntas para quando falar com ele.</p></div>
         <div><strong>Relato do vendedor</strong><p>Emplacada em SP. Ele diz ser o único dono, ter comprado zero e querer vender logo para subir para uma 650 cc. Confirme titularidade, versão, cor e histórico.</p></div>
         <div><strong>Três baús quadrados</strong><p>Um superior e dois laterais. Na visita, confira chaves, fechos e suportes.</p><a href="#peca-7">Ver os baús ↗</a></div>
       </div>
@@ -238,63 +256,66 @@ footer{background:var(--pine-deep);color:var(--paper);padding-block:30px;font-si
     <section class="wrap route" id="vistoria" aria-labelledby="rota-titulo">
       <div class="section-head">
         <h2 id="rota-titulo">Roteiro da visita</h2>
-        <a class="progress-link" href="#resumo"><span id="route-progress"></span><progress id="progress" aria-label="Itens conferidos" value="0"></progress></a>
+        <a class="progress-link" href="#resumo"><strong>Nota e resumo ↗</strong><span id="route-progress"></span><progress id="progress" aria-label="Itens com nota na vistoria" value="0"></progress></a>
       </div>
       <noscript><p>Abra o arquivo em um navegador com JavaScript para usar as marcações. Leia o roteiro completo abaixo.</p></noscript>
-      <p class="check-help">Marque o que conferiu ou ficou pendente. Toque de novo para limpar a marcação.</p>
+      <p class="check-help">Escolha o resultado de cada item. Se precisar checar mais tarde, deixe como Pendente.</p>
       <p id="storage-warning" class="warning" role="status" hidden>Este navegador bloqueou o salvamento local. Por enquanto, as marcações ficam só nesta aba.</p>
       <div class="route-layout">
-        <nav class="route-nav" aria-label="Etapas da vistoria"><a href="#etapa-1"><span class="num" aria-hidden="true">01</span><span>Mecânico</span><span class="stage-count" data-count="etapa-1"></span></a>
-<a href="#etapa-2"><span class="num" aria-hidden="true">02</span><span>Dono</span><span class="stage-count" data-count="etapa-2"></span></a>
-<a href="#etapa-3"><span class="num" aria-hidden="true">03</span><span>Moto parada</span><span class="stage-count" data-count="etapa-3"></span></a>
-<a href="#etapa-4"><span class="num" aria-hidden="true">04</span><span>Test ride</span><span class="stage-count" data-count="etapa-4"></span></a>
-<a href="#etapa-5"><span class="num" aria-hidden="true">05</span><span>Documentos e Pix</span><span class="stage-count" data-count="etapa-5"></span></a></nav>
-        <div class="stages"><section class="stage" id="etapa-1" aria-labelledby="etapa-1-titulo">
+        <nav class="route-nav" aria-label="Etapas da vistoria"><a href="#etapa-2"><span class="num" aria-hidden="true">01</span><span>Dono</span><span class="stage-count" data-count="etapa-2"></span></a>
+<a href="#etapa-3"><span class="num" aria-hidden="true">02</span><span>Moto parada</span><span class="stage-count" data-count="etapa-3"></span></a>
+<a href="#etapa-4"><span class="num" aria-hidden="true">03</span><span>Test ride</span><span class="stage-count" data-count="etapa-4"></span></a>
+<a href="#etapa-5"><span class="num" aria-hidden="true">04</span><span>Documentos e Pix</span><span class="stage-count" data-count="etapa-5"></span></a><a class="mechanic-nav" href="#etapa-1">Mecânico · depois</a></nav>
+        <div class="stages"><section class="stage" id="etapa-1" aria-labelledby="etapa-1-titulo" data-label="Mecânico">
     <h3 tabindex="-1" id="etapa-1-titulo">Fale com o mecânico</h3>
-    <p class="stage-intro">Comece com quem indicou a moto. Anote o que ele viu de perto e priorize o resto durante a visita.</p>
+    <p class="stage-intro">Use estas perguntas quando falar com a oficina. As respostas têm avaliação própria e ficam fora da nota da sua visita.</p>
     
     
     
     <ol class="checklist"><li class="check" id="item-escopo">
-      <div><h4 tabindex="-1" id="item-escopo-titulo">O que você conferiu quando ela passou aí?</h4><p>Pergunte o que ele lembra de pneus, freios, relação, suspensão, chassi e motor.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-escopo-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-escopo-titulo">O que você conferiu quando ela passou aí?</h4><p>Pergunte o que ele lembra de pneus, freios, relação, suspensão, chassi e motor.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · O que você conferiu quando ela passou aí?">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-rodou">
-      <div><h4 tabindex="-1" id="item-rodou-titulo">Chegou a andar ou fez uma inspeção de compra?</h4><p>Entenda em que condição ele viu a moto e o que ainda vale examinar.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-rodou-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-rodou-titulo">Chegou a andar ou fez uma inspeção de compra?</h4><p>Entenda em que condição ele viu a moto e o que ainda vale examinar.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Chegou a andar ou fez uma inspeção de compra?">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-oficina">
-      <div><h4 tabindex="-1" id="item-oficina-titulo">Tem revisão ou peça para fazer logo?</h4><p>Peça uma ideia do custo e do que avaliar nesta quilometragem.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-oficina-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-oficina-titulo">Tem revisão ou peça para fazer logo?</h4><p>Peça uma ideia do custo e do que avaliar nesta quilometragem.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Tem revisão ou peça para fazer logo?">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-preco">
-      <div><h4 tabindex="-1" id="item-preco-titulo">Você compraria por R$ 20 mil?</h4><p>Pergunte se o preço faz sentido pelo estado que ele viu e pelas despesas de curto prazo.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-preco-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li></ol>
+    <div><h4 tabindex="-1" id="item-preco-titulo">Você compraria por R$ 20 mil?</h4><p>Pergunte se o preço faz sentido pelo estado que ele viu e pelas despesas de curto prazo.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Você compraria por R$ 20 mil?">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li></ol>
     <details class="notes">
       <summary>Anotações · Mecânico</summary>
       <label for="etapa-1-notas">Anote o que ficou combinado ou o que precisa de orçamento. Evite dados pessoais e do veículo.</label>
@@ -302,171 +323,187 @@ footer{background:var(--pine-deep);color:var(--paper);padding-block:30px;font-si
     </details>
     <nav class="stage-tail" aria-label="Navegação da etapa">
       <span></span>
-      <a href="#etapa-2">Próxima · Dono →</a>
+      <a href="#etapa-2">Voltar à minha vistoria →</a>
     </nav>
+    
   </section>
-<section class="stage" id="etapa-2" aria-labelledby="etapa-2-titulo">
+<section class="stage" id="etapa-2" aria-labelledby="etapa-2-titulo" data-label="Histórico e dono" data-weight="15">
     <h3 tabindex="-1" id="etapa-2-titulo">Pergunte ao dono</h3>
     <p class="stage-intro">Peça para ver o que sustenta o relato de dono único e de compra zero na concessionária.</p>
     
     
     
     <ol class="checklist"><li class="check" id="item-relato">
-      <div><h4 tabindex="-1" id="item-relato-titulo">O documento está no seu nome?</h4><p>Confirme a versão, a cor e o ano-modelo. Compare a quilometragem do painel com os relatos e as ordens de serviço.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-relato-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-relato-titulo">O documento está no seu nome?</h4><p>Confirme a versão, a cor e o ano-modelo. Compare a quilometragem do painel com os relatos e as ordens de serviço.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · O documento está no seu nome?">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-itens">
-      <div><h4 tabindex="-1" id="item-itens-titulo">Tem manual, chave reserva e nota da compra?</h4><p>Veja também as ordens de serviço com data e quilometragem.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-itens-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-itens-titulo">Tem manual, chave reserva e nota da compra?</h4><p>Veja também as ordens de serviço com data e quilometragem.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Tem manual, chave reserva e nota da compra?">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-revisao">
-      <div><h4 tabindex="-1" id="item-revisao-titulo">Quando foi a última revisão? Com quantos km?</h4><p>Pergunte o que foi feito perto dos 24 mil km, se houve serviço nessa faixa. Consulte o manual brasileiro da unidade para os intervalos da 2020.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-revisao-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-revisao-titulo">Quando foi a última revisão? Com quantos km?</h4><p>Pergunte o que foi feito perto dos 24 mil km, se houve serviço nessa faixa. Consulte o manual brasileiro da unidade para os intervalos da 2020.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Quando foi a última revisão? Com quantos km?">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-pecas">
-      <div><h4 tabindex="-1" id="item-pecas-titulo">O que já foi inspecionado ou trocado?</h4><p>Pergunte sobre folga das válvulas, óleo e filtro, fluido de freio, líquido de arrefecimento, pneus, relação e pastilhas. Peça registros quando houver.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-pecas-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-pecas-titulo">O que já foi inspecionado ou trocado?</h4><p>Pergunte sobre folga das válvulas, óleo e filtro, fluido de freio, líquido de arrefecimento, pneus, relação e pastilhas. Peça registros quando houver.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · O que já foi inspecionado ou trocado?">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-passado">
-      <div><h4 tabindex="-1" id="item-passado-titulo">Já caiu, bateu ou teve sinistro ou leilão?</h4><p>Pergunte sobre peças trocadas, acessórios, modificações, aquecimento fora do normal e luz de falha.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-passado-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li></ol>
+    <div><h4 tabindex="-1" id="item-passado-titulo">Já caiu, bateu ou teve sinistro ou leilão?</h4><p>Pergunte sobre peças trocadas, acessórios, modificações, aquecimento fora do normal e luz de falha.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Já caiu, bateu ou teve sinistro ou leilão?">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li></ol>
     <details class="notes">
       <summary>Anotações · Dono</summary>
       <label for="etapa-2-notas">Anote o que ficou combinado ou o que precisa de orçamento. Evite dados pessoais e do veículo.</label>
       <textarea id="etapa-2-notas" data-note="etapa-2" rows="3" maxlength="1500" autocomplete="off"></textarea>
     </details>
     <nav class="stage-tail" aria-label="Navegação da etapa">
-      <a href="#etapa-1">← Mecânico</a>
+      <span></span>
       <a href="#etapa-3">Próxima · Moto parada →</a>
     </nav>
+    
   </section>
-<section class="stage" id="etapa-3" aria-labelledby="etapa-3-titulo">
+<section class="stage" id="etapa-3" aria-labelledby="etapa-3-titulo" data-label="Moto parada" data-weight="35">
     <h3 tabindex="-1" id="etapa-3-titulo">Olhe a moto parada</h3>
     <p class="stage-intro">Use a luz do dia e veja os dois lados. Comece com a moto firme e o motor desligado.</p>
     
     
     <a href="#mapa" class="inline-link">Abrir mapa das peças ↘</a>
     <ol class="checklist"><li class="check" id="item-pneus">
-      <div><h4 tabindex="-1" id="item-pneus-titulo">Pneus, aros e raios</h4><p>Olhe sulcos e indicadores de desgaste, cortes, bolhas e rachaduras. Procure aros amassados e raios frouxos, quebrados ou faltando.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-pneus-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        <a class="part-link" href="#peca-1" aria-label="Ver ficha · Pneu, aro e raios">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a>
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-pneus-titulo">Pneus, aros e raios</h4><p>Olhe sulcos e indicadores de desgaste, cortes, bolhas e rachaduras. Procure aros amassados e raios frouxos, quebrados ou faltando.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Pneus, aros e raios">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select><a class="part-link" href="#peca-1" aria-label="Ver ficha · Pneu, aro e raios">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a></div>
+  </li>
 <li class="check" id="item-freios">
-      <div><h4 tabindex="-1" id="item-freios-titulo">Freios e comandos</h4><p>Veja os discos e, se houver acesso visual, o material das pastilhas. Aperte o manete e teste se a luz de freio acende pelo manete e pelo pedal.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-freios-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        <a class="part-link" href="#peca-4" aria-label="Ver ficha · Disco, pinça e pastilhas">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a>
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-freios-titulo">Freios e comandos</h4><p>Veja os discos e, se houver acesso visual, o material das pastilhas. Aperte o manete e teste se a luz de freio acende pelo manete e pelo pedal.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Freios e comandos">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select><a class="part-link" href="#peca-4" aria-label="Ver ficha · Disco, pinça e pastilhas">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a></div>
+  </li>
 <li class="check" id="item-luzes">
-      <div><h4 tabindex="-1" id="item-luzes-titulo">Luzes e painel</h4><p>Com a ignição ligada, confira farol, setas, lanterna e avisos do painel. Identifique o odômetro total.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-luzes-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        <a class="part-link" href="#peca-6" aria-label="Ver ficha · Painel">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a>
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-luzes-titulo">Luzes e painel</h4><p>Com a ignição ligada, confira farol, setas, lanterna e avisos do painel. Identifique o odômetro total.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Luzes e painel">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select><a class="part-link" href="#peca-6" aria-label="Ver ficha · Painel">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a></div>
+  </li>
 <li class="check" id="item-relacao">
-      <div><h4 tabindex="-1" id="item-relacao-titulo">Corrente e coroa</h4><p>No lado esquerdo e com o motor desligado, procure ferrugem forte, elos presos e dentes em gancho. Peça para medirem a folga conforme o manual se parecer fora do normal.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-relacao-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        <a class="part-link" href="#peca-3" aria-label="Ver ficha · Corrente e coroa">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a>
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-relacao-titulo">Corrente e coroa</h4><p>No lado esquerdo e com o motor desligado, procure ferrugem forte, elos presos e dentes em gancho. Peça para medirem a folga conforme o manual se parecer fora do normal.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Corrente e coroa">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select><a class="part-link" href="#peca-3" aria-label="Ver ficha · Corrente e coroa">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a></div>
+  </li>
 <li class="check" id="item-suspensao">
-      <div><h4 tabindex="-1" id="item-suspensao-titulo">Bengalas, retentores e vazamentos</h4><p>Procure óleo novo junto aos retentores e trilhas nas hastes. Veja se há umidade ou gotas no motor, mangueiras e chão.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-suspensao-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        <a class="part-link" href="#peca-2" aria-label="Ver ficha · Bengalas e retentores">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a>
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-suspensao-titulo">Bengalas, retentores e vazamentos</h4><p>Procure óleo novo junto aos retentores e trilhas nas hastes. Veja se há umidade ou gotas no motor, mangueiras e chão.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Bengalas, retentores e vazamentos">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select><a class="part-link" href="#peca-2" aria-label="Ver ficha · Bengalas e retentores">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a></div>
+  </li>
 <li class="check" id="item-quadro">
-      <div><h4 tabindex="-1" id="item-quadro-titulo">Direção e marcas de queda</h4><p>Com a moto firme, sinta se o guidão vira livremente. Compare manetes, pedaleiras, tampas e carenagens. Procure desalinhamento, trinca ou reparo no quadro.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-quadro-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        <a class="part-link" href="#peca-5" aria-label="Ver ficha · Coluna do chassi">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a>
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-quadro-titulo">Direção e marcas de queda</h4><p>Com a moto firme, sinta se o guidão vira livremente. Compare manetes, pedaleiras, tampas e carenagens. Procure desalinhamento, trinca ou reparo no quadro.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Direção e marcas de queda">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select><a class="part-link" href="#peca-5" aria-label="Ver ficha · Coluna do chassi">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a></div>
+  </li>
 <li class="check" id="item-baus">
-      <div><h4 tabindex="-1" id="item-baus-titulo">Três baús, chaves e suportes</h4><p>Abra e feche os três. Pergunte quais chaves acompanham o conjunto e confira fechos, encaixes, suportes firmes e marcas de impacto.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-baus-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        <a class="part-link" href="#peca-7" aria-label="Ver ficha · Baús e suportes">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a>
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-baus-titulo">Três baús, chaves e suportes</h4><p>Abra e feche os três. Pergunte quais chaves acompanham o conjunto e confira fechos, encaixes, suportes firmes e marcas de impacto.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Três baús, chaves e suportes">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select><a class="part-link" href="#peca-7" aria-label="Ver ficha · Baús e suportes">Ver ficha&nbsp;<span aria-hidden="true">↗</span></a></div>
+  </li>
 <li class="check" id="item-frio">
-      <div><h4 tabindex="-1" id="item-frio-titulo">Partida com motor frio</h4><p>Se o vendedor chegar rodando, marque este item como pendente. Quando der para ver a partida a frio, observe se pega bem e se há fumaça persistente ou ruído metálico.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-frio-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-frio-titulo">Partida com motor frio</h4><p>Se o vendedor chegar rodando, marque este item como pendente. Quando der para ver a partida a frio, observe se pega bem e se há fumaça persistente ou ruído metálico.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Partida com motor frio">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-lenta">
-      <div><h4 tabindex="-1" id="item-lenta-titulo">Marcha lenta e alertas</h4><p>Veja se a lenta se estabiliza e observe fumaça persistente, ruídos e alertas. Se algo chamar atenção, peça avaliação ao mecânico.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-lenta-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li></ol>
+    <div><h4 tabindex="-1" id="item-lenta-titulo">Marcha lenta e alertas</h4><p>Veja se a lenta se estabiliza e observe fumaça persistente, ruídos e alertas. Se algo chamar atenção, peça avaliação ao mecânico.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Marcha lenta e alertas">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li></ol>
     <details class="notes">
       <summary>Anotações · Moto parada</summary>
       <label for="etapa-3-notas">Anote o que ficou combinado ou o que precisa de orçamento. Evite dados pessoais e do veículo.</label>
@@ -476,53 +513,58 @@ footer{background:var(--pine-deep);color:var(--paper);padding-block:30px;font-si
       <a href="#etapa-2">← Dono</a>
       <a href="#etapa-4">Próxima · Test ride →</a>
     </nav>
+    
   </section>
-<section class="stage" id="etapa-4" aria-labelledby="etapa-4-titulo">
+<section class="stage" id="etapa-4" aria-labelledby="etapa-4-titulo" data-label="Test ride" data-weight="20">
     <h3 tabindex="-1" id="etapa-4-titulo">Dê uma volta curta</h3>
     <p class="stage-intro">Use uma rua tranquila e ande devagar, com autorização do dono, CNH categoria A e equipamento de proteção.</p>
     <p class="warning">Se houver problema de freio, pneu ou direção, adie a volta e peça avaliação.</p>
     
     
     <ol class="checklist"><li class="check" id="item-apoio">
-      <div><h4 tabindex="-1" id="item-apoio-titulo">Apoio dos pés e manobra</h4><p>Antes de sair, veja se consegue apoiar a moto com segurança e manobrar em baixa velocidade.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-apoio-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-apoio-titulo">Apoio dos pés e manobra</h4><p>Antes de sair, veja se consegue apoiar a moto com segurança e manobrar em baixa velocidade.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Apoio dos pés e manobra">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-motor">
-      <div><h4 tabindex="-1" id="item-motor-titulo">Saída, embreagem e marchas</h4><p>Sinta se a embreagem acopla de maneira previsível e se as marchas entram sem comportamento estranho.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-motor-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-motor-titulo">Saída, embreagem e marchas</h4><p>Sinta se a embreagem acopla de maneira previsível e se as marchas entram sem comportamento estranho.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Saída, embreagem e marchas">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-direcao">
-      <div><h4 tabindex="-1" id="item-direcao-titulo">Direção e frenagem progressiva</h4><p>Em local livre e a baixa velocidade, observe a direção e freie de forma progressiva. Se equipada com ABS, veja se o indicador se comporta como diz o manual. Evite provocar a atuação do ABS.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-direcao-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-direcao-titulo">Direção e frenagem progressiva</h4><p>Em local livre e a baixa velocidade, observe a direção e freie de forma progressiva. Se equipada com ABS, veja se o indicador se comporta como diz o manual. Evite provocar a atuação do ABS.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Direção e frenagem progressiva">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-retorno">
-      <div><h4 tabindex="-1" id="item-retorno-titulo">Na volta, olhe de novo</h4><p>Volte a conferir alertas no painel e sinais de vazamento onde a moto ficou parada.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-retorno-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li></ol>
+    <div><h4 tabindex="-1" id="item-retorno-titulo">Na volta, olhe de novo</h4><p>Volte a conferir alertas no painel e sinais de vazamento onde a moto ficou parada.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Na volta, olhe de novo">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li></ol>
     <details class="notes">
       <summary>Anotações · Test ride</summary>
       <label for="etapa-4-notas">Anote o que ficou combinado ou o que precisa de orçamento. Evite dados pessoais e do veículo.</label>
@@ -532,63 +574,58 @@ footer{background:var(--pine-deep);color:var(--paper);padding-block:30px;font-si
       <a href="#etapa-3">← Moto parada</a>
       <a href="#etapa-5">Próxima · Documentos e Pix →</a>
     </nav>
+    
   </section>
-<section class="stage" id="etapa-5" aria-labelledby="etapa-5-titulo">
+<section class="stage" id="etapa-5" aria-labelledby="etapa-5-titulo" data-label="Documentos e Pix" data-weight="30">
     <h3 tabindex="-1" id="etapa-5-titulo">Confira documentos e Pix</h3>
     <p class="stage-intro">Abra os canais oficiais com o titular. Combine a ordem da formalização, do pagamento e da entrega antes de transferir dinheiro.</p>
     <p class="warning">Pause se o documento divergir, se a titularidade estiver incerta ou se o Pix for para uma conta de terceiro.</p>
     <ul class="official-links" aria-label="Consultas oficiais (abrem em outra aba)"><li><a href="https://servicos.sp.gov.br/fcarta/D787374E-5730-497F-8D3C-B9BD6BE2F4F8" target="_blank" rel="noopener noreferrer">Débitos e restrições · Detran-SP</a></li><li><a href="https://www.gov.br/pt-br/servicos/consultar-informacoes-sobre-restricoes-e-indicadores-de-veiculos" target="_blank" rel="noopener noreferrer">Restrições · Senatran</a></li><li><a href="https://www.gov.br/pt-br/servicos/realizar-consulta-sobre-recall-de-veiculos" target="_blank" rel="noopener noreferrer">Recall · Senatran</a></li><li><a href="https://servicos.sp.gov.br/fcarta/859FFA63-4EEB-472A-843B-F9595D5AAA32" target="_blank" rel="noopener noreferrer">Transferência em SP · Detran-SP</a></li><li><a href="https://www.gov.br/pt-br/servicos/vender-veiculos-digitalmente-pela-carteira-digital-de-transito-atpv-e" target="_blank" rel="noopener noreferrer">Venda digital · Senatran</a></li><li><a href="https://www.bcb.gov.br/estabilidadefinanceira/pix-seguranca" target="_blank" rel="noopener noreferrer">Segurança no Pix · Banco Central</a></li></ul>
     
     <ol class="checklist"><li class="check" id="item-identidade">
-      <div><h4 tabindex="-1" id="item-identidade-titulo">Titular e identificação da moto</h4><p>Compare a identificação do vendedor com o CRLV-e oficial. Confira placa e chassi na moto e compare com o documento. Use placa e Renavam na consulta oficial.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-identidade-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-identidade-titulo">Titular e identificação da moto</h4><p>Compare a identificação do vendedor com o CRLV-e oficial. Confira placa e chassi na moto e compare com o documento. Use placa e Renavam na consulta oficial.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Titular e identificação da moto">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-debitos">
-      <div><h4 tabindex="-1" id="item-debitos-titulo">Débitos, restrições e recall</h4><p>Confira IPVA, multas, licenciamento, gravame, bloqueios, recall e eventual comunicação de venda anterior. Resolva divergências antes de fechar.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-debitos-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-debitos-titulo">Débitos, restrições e recall</h4><p>Confira IPVA, multas, licenciamento, gravame, bloqueios, recall e eventual comunicação de venda anterior. Resolva divergências antes de fechar.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Débitos, restrições e recall">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-atpv">
-      <div><h4 tabindex="-1" id="item-atpv-titulo">Procedimento de transferência</h4><p>Confira a data de emissão do documento, que pode ser diferente do ano da moto. Para CRV físico emitido até 31/12/2020, siga o procedimento do documento verde. Para documentos a partir de 04/01/2021, siga a rota de ATPV-e e confirme a elegibilidade da venda digital.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-atpv-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
+    <div><h4 tabindex="-1" id="item-atpv-titulo">Procedimento de transferência</h4><p>Confira a data de emissão do documento, que pode ser diferente do ano da moto. Para CRV físico emitido até 31/12/2020, siga o procedimento do documento verde. Para documentos a partir de 04/01/2021, siga a rota de ATPV-e e confirme a elegibilidade da venda digital.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Procedimento de transferência">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li>
 <li class="check" id="item-pix">
-      <div><h4 tabindex="-1" id="item-pix-titulo">Beneficiário, valor e entrega</h4><p>Confira no seu banco se o destinatário do Pix é o titular e se o valor é o combinado. Guarde comprovante e documentos. Combine a entrega da moto, das chaves e do manual.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-pix-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li>
-<li class="check" id="item-transferencia">
-      <div><h4 tabindex="-1" id="item-transferencia-titulo">Transferência concluída</h4><p>Siga o Detran do seu domicílio para vistoria, prazo e conclusão. Acompanhe a emissão do documento no seu nome.</p></div>
-      <div class="check-actions">
-        <div class="choices" role="group" aria-labelledby="item-transferencia-titulo">
-          <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
-          <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
-        </div>
-        
-      </div>
-    </li></ol>
+    <div><h4 tabindex="-1" id="item-pix-titulo">Beneficiário, valor e entrega</h4><p>Confira no seu banco se o destinatário do Pix é o titular e se o valor é o combinado. Guarde comprovante e documentos. Combine a entrega da moto, das chaves e do manual.</p></div>
+    <div class="check-actions"><select class="item-result" aria-label="Resultado · Beneficiário, valor e entrega">
+    <option value="">Sem marcação</option>
+    <option value="ok">Sem ressalva</option>
+    <option value="attention">Atenção</option>
+    <option value="pause">Pausar</option>
+    <option value="pending">Pendente</option>
+    <option value="done">Conferido sem nota</option>
+  </select></div>
+  </li></ol>
     <details class="notes">
       <summary>Anotações · Documentos e Pix</summary>
       <label for="etapa-5-notas">Anote o que ficou combinado ou o que precisa de orçamento. Evite dados pessoais e do veículo.</label>
@@ -596,8 +633,15 @@ footer{background:var(--pine-deep);color:var(--paper);padding-block:30px;font-si
     </details>
     <nav class="stage-tail" aria-label="Navegação da etapa">
       <a href="#etapa-4">← Test ride</a>
-      <a href="#resumo">Ver resumo da visita →</a>
+      <a href="#resumo">Ver nota e resumo →</a>
     </nav>
+    <div class="after-purchase"><strong>Pós-compra</strong><p>Acompanhe a transferência depois de fechar. Esta marcação fica fora da nota.</p><ul class="checklist"><li class="check" id="item-transferencia" data-post-purchase>
+    <div><h4 tabindex="-1" id="item-transferencia-titulo">Transferência concluída</h4><p>Siga o Detran do seu domicílio para vistoria, prazo e conclusão. Acompanhe a emissão do documento no seu nome.</p></div>
+    <div class="check-actions"><div class="choices" role="group" aria-labelledby="item-transferencia-titulo">
+    <button class="choice" type="button" data-value="done" aria-pressed="false">Conferido</button>
+    <button class="choice" type="button" data-value="pending" aria-pressed="false">Pendente</button>
+  </div></div>
+  </li></ul></div>
   </section></div>
       </div>
     </section>
@@ -753,11 +797,41 @@ footer{background:var(--pine-deep);color:var(--paper);padding-block:30px;font-si
 
     <section class="wrap summary" id="resumo" aria-labelledby="resumo-titulo">
       <div class="section-head"><h2 id="resumo-titulo">Resumo da visita</h2></div>
-      <p class="summary-count" id="summary-count" role="status" aria-live="polite"></p>
-      <div class="summary-grid">
-        <div><h3>Pendências marcadas</h3><div id="pending-list"></div></div>
-        <div><h3>Antes de fechar</h3><p>Separe pneus e relação para orçamento. Se houver suspeita de dano estrutural ou de motor, peça avaliação. Divergência de documento, titularidade incerta ou Pix para terceiro pedem pausa.</p><p>As marcações registram o que você conferiu. A decisão de compra continua com você.</p></div>
+      <div class="visit-score" aria-labelledby="visit-score-title">
+        <h3 id="visit-score-title">Nota da sua vistoria</h3>
+        <p id="score-status" role="status"></p>
+        <div id="visit-pause" class="warning score-warning" hidden>
+          <strong>Pontos marcados para pausar</strong>
+          <ul id="pause-list"></ul>
+        </div>
+        <p class="summary-count" id="summary-count"></p>
+        <ul class="score-areas" id="score-areas"></ul>
+        <div id="visit-attention" hidden>
+          <strong>Pontos de atenção para confirmar ou orçar</strong>
+          <ul id="attention-list"></ul>
+        </div>
       </div>
+      <div class="summary-grid">
+        <div><h3>Pendências marcadas</h3><p id="pending-empty">Nenhum item da visita marcado como pendente.</p><ul id="pending-list"></ul></div>
+        <div><h3>Antes de fechar</h3><p>Marque Pausar se houver falha de freio, pneu ou direção, suspeita de dano no chassi ou motor, bloqueio ou divergência de titular, documento ou beneficiário do Pix. Pare e esclareça o ponto antes de seguir.</p><p>Se você marcou Atenção, confirme o que encontrou e peça avaliação ou orçamento antes de decidir.</p></div>
+      </div>
+      <div class="optional-score" aria-labelledby="mechanic-score-title">
+        <h3 id="mechanic-score-title">Avaliação do mecânico</h3>
+        <p>Preencha quando falar com a oficina. Esta avaliação fica fora da nota da sua visita.</p>
+        <p id="mechanic-score"></p>
+        <div id="mechanic-pause" class="warning score-warning" hidden>
+          <strong>Pontos marcados para pausar na conversa com o mecânico</strong>
+          <ul id="mechanic-pause-list"></ul>
+        </div>
+        <a class="inline-link" href="#etapa-1">Abrir perguntas ao mecânico ↗</a>
+      </div>
+      <p><a class="inline-link" href="#item-transferencia">Pós-compra · Transferência ↗</a> <span id="transfer-status"></span></p>
+      <details class="score-method">
+        <summary>Como a nota funciona</summary>
+        <p>A nota usa três resultados: Sem ressalva vale 10, Atenção vale 5 e Pausar vale 0. Pendente é algo que falta checar. Conferido sem nota mantém a marcação, mas deixa o resultado em aberto.</p>
+        <p>Dentro de cada área, os itens avaliados têm o mesmo peso. A média da área é parcial enquanto houver itens sem nota. A nota geral aparece quando os 22 itens da visita têm resultado e fica suspensa se houver um item marcado Pausar. A média geral usa 15% para histórico e dono, 35% para moto parada, 20% para test ride e 30% para documentos e Pix.</p>
+        <p>A oficina recebe média própria. A transferência concluída fica no pós-compra. A fórmula e os pesos são critérios deste guia. A nota resume suas observações e independe do preço. Consulte as <a href="#fontes">fontes de inspeção, documentação e pagamento</a> no rodapé.</p>
+      </details>
     </section>
   </main>
   <footer id="fontes">
@@ -767,7 +841,7 @@ footer{background:var(--pine-deep);color:var(--paper);padding-block:30px;font-si
         <p>Notas e marcações ficam no navegador. Deixe placa, Renavam, CPF e chassi fora das anotações.</p>
         <a href="#inicio">Voltar ao início ↑</a>
       </div>
-      <details>
+      <details id="creditos">
         <summary>Fontes e créditos</summary>
         <ul><li><a href="https://servicos.sp.gov.br/fcarta/D787374E-5730-497F-8D3C-B9BD6BE2F4F8" target="_blank" rel="noopener noreferrer">Débitos e restrições · Detran-SP</a></li>
 <li><a href="https://www.gov.br/pt-br/servicos/consultar-informacoes-sobre-restricoes-e-indicadores-de-veiculos" target="_blank" rel="noopener noreferrer">Restrições · Senatran</a></li>
@@ -884,21 +958,35 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </footer>
   <script>const stagePanels = [...document.querySelectorAll('.stage')];
 const checks = [...document.querySelectorAll('.check')];
+const visitAreas = stagePanels.filter((stage) => stage.dataset.weight).map((stage) => ({
+  stage,
+  items: [...stage.querySelectorAll('.check:not([data-post-purchase])')],
+  weight: Number(stage.dataset.weight),
+}));
+const visitChecks = visitAreas.flatMap((area) => area.items);
+const mechanicChecks = [...document.querySelectorAll('#etapa-1 .check')];
 const notes = [...document.querySelectorAll('textarea[data-note]')];
 const partCards = [...document.querySelectorAll('.part-card')];
 const storageKey = 'versys-guia-registro-2020.v1';
-const defaults = { active: 'etapa-1', checks: {}, notes: {}, view: 'vista-estudio', part: 'peca-7' };
-let state = defaults;
+const defaults = { active: 'etapa-2', checks: {}, notes: {}, ratings: {}, view: 'vista-estudio', part: 'peca-7' };
+const ratingValues = { ok: 10, attention: 5, pause: 0 };
+const scoreNumber = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+let state = { ...defaults };
 const storageAlert = document.querySelector('#storage-warning');
 
 try {
-  const stored = JSON.parse(localStorage.getItem(storageKey) || '{}');
+  const stored = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
+  // V3 saved etapa-1 even before the visitor opened the itinerary.
+  const mechanicWasUsed = Object.hasOwn(stored, 'ratings') || stored.notes?.['etapa-1'] ||
+    mechanicChecks.some(({ id }) => stored.checks?.[id] === 'done' || stored.checks?.[id] === 'pending');
+  const oldDefaultStage = stored.active === 'etapa-1' && !mechanicWasUsed;
   state = {
-    active: stored?.active || defaults.active,
-    checks: stored?.checks || {},
-    notes: stored?.notes || {},
-    view: stored?.view === 'vista-foto' ? 'vista-foto' : defaults.view,
-    part: partCards.find((card) => card.id === stored?.part)?.id || defaults.part,
+    active: oldDefaultStage ? defaults.active : stored.active || defaults.active,
+    checks: stored.checks || {},
+    notes: stored.notes || {},
+    ratings: stored.ratings || {},
+    view: stored.view === 'vista-foto' ? 'vista-foto' : defaults.view,
+    part: partCards.find((card) => card.id === stored.part)?.id || defaults.part,
   };
   localStorage.setItem(storageKey, JSON.stringify(state));
 } catch {
@@ -965,48 +1053,111 @@ function followPartHash(hash, moveFocus = false) {
 }
 
 function updateProgress() {
-  const done = checks.filter((check) => state.checks[check.id] === 'done');
-  const pending = checks.filter((check) => state.checks[check.id] === 'pending');
-  const progress = document.querySelector('#progress');
-  progress.max = checks.length;
-  progress.value = done.length;
-  document.querySelector('#route-progress').textContent = done.length + ' de ' + checks.length + ' conferidos';
-  document.querySelector('#summary-count').textContent =
-    done.length + (done.length === 1 ? ' conferido' : ' conferidos') + ' · ' +
-    pending.length + (pending.length === 1 ? ' pendente' : ' pendentes') + ' · ' +
-    (checks.length - done.length - pending.length) + ' sem marcação';
-
   checks.forEach((check) => {
     check.dataset.state = state.checks[check.id] || '';
+    const select = check.querySelector('.item-result');
+    if (select) {
+      select.value = ratingOf(check) || check.dataset.state;
+      select.dataset.result = select.value;
+    }
     check.querySelectorAll('.choice').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.value === check.dataset.state));
     });
   });
 
-  stagePanels.forEach((panel) => {
-    const items = panel.querySelectorAll('.check');
-    const completed = panel.querySelectorAll('.check[data-state="done"]').length;
-    document.querySelector('[data-count="' + panel.id + '"]').textContent = completed + '/' + items.length;
-  });
+  updateSummary();
+}
 
-  const list = document.querySelector('#pending-list');
+function ratingOf(check) {
+  const rating = state.ratings[check.id];
+  return state.checks[check.id] === 'done' && Object.hasOwn(ratingValues, rating) ? rating : '';
+}
+
+function summarize(items) {
+  const rated = items.filter(ratingOf);
+  const totalPoints = rated.reduce((points, item) => points + ratingValues[ratingOf(item)], 0);
+  return { rated: rated.length, total: items.length, average: rated.length ? totalPoints / rated.length : null };
+}
+
+function renderCheckLinks(list, items) {
   list.replaceChildren();
-  if (pending.length === 0) {
-    const message = document.createElement('p');
-    message.textContent = 'Nenhum item marcado como pendente.';
-    list.append(message);
-    return;
-  }
-  const items = document.createElement('ul');
-  pending.forEach((check) => {
+  items.forEach((check) => {
     const item = document.createElement('li');
     const link = document.createElement('a');
     link.href = '#' + check.id;
     link.textContent = check.querySelector('h4').textContent;
     item.append(link);
-    items.append(item);
+    list.append(item);
   });
-  list.append(items);
+}
+
+function areaDescription(summary) {
+  const coverage = summary.rated + ' de ' + summary.total + ' com nota';
+  if (summary.average === null) return coverage + ' · sem nota';
+  const grade = summary.rated < summary.total ? 'nota parcial ' : 'nota ';
+  return coverage + ' · ' + grade + scoreNumber.format(summary.average) + '/10';
+}
+
+function updateSummary() {
+  const visit = summarize(visitChecks);
+  const paused = visitChecks.filter((item) => ratingOf(item) === 'pause');
+  const attention = visitChecks.filter((item) => ratingOf(item) === 'attention');
+  const pending = visitChecks.filter((item) => state.checks[item.id] === 'pending');
+  const legacy = visitChecks.filter((item) => state.checks[item.id] === 'done' && !ratingOf(item));
+  const unmarked = visit.total - visit.rated - pending.length - legacy.length;
+  const progress = document.querySelector('#progress');
+  progress.max = visit.total;
+  progress.value = visit.rated;
+  document.querySelector('#route-progress').textContent = visit.rated + ' de ' + visit.total + ' com nota';
+  document.querySelector('#summary-count').textContent =
+    visit.rated + ' com nota · ' + pending.length + (pending.length === 1 ? ' pendente · ' : ' pendentes · ') +
+    legacy.length + (legacy.length === 1 ? ' conferido sem nota · ' : ' conferidos sem nota · ') +
+    unmarked + ' sem marcação';
+
+  const areas = document.querySelector('#score-areas');
+  areas.replaceChildren();
+  let weightedScore = 0;
+  visitAreas.forEach(({ stage, items, weight }) => {
+    const summary = summarize(items);
+    weightedScore += (summary.average ?? 0) * weight / 100;
+    document.querySelector('[data-count="' + stage.id + '"]').textContent = summary.rated + '/' + summary.total;
+    const row = document.createElement('li');
+    const title = document.createElement('strong');
+    title.textContent = stage.dataset.label + ' · ' + weight + '%';
+    const detail = document.createElement('span');
+    detail.textContent = areaDescription(summary);
+    row.append(title, detail);
+    areas.append(row);
+  });
+
+  const status = document.querySelector('#score-status');
+  if (paused.length) {
+    status.textContent = 'Vistoria em pausa. A nota geral fica suspensa até você esclarecer os pontos marcados.';
+  } else if (visit.rated < visit.total) {
+    status.textContent = 'Nota geral disponível quando os ' + visit.total + ' itens da visita tiverem resultado.';
+  } else {
+    status.textContent = 'Nota geral ' + scoreNumber.format(weightedScore) + '/10.' +
+      (attention.length ? ' Orce ou avalie os pontos marcados antes de decidir.' : ' Revise suas observações antes de decidir.');
+  }
+  document.querySelector('#visit-pause').hidden = !paused.length;
+  document.querySelector('#visit-attention').hidden = !attention.length;
+  renderCheckLinks(document.querySelector('#pause-list'), paused);
+  renderCheckLinks(document.querySelector('#attention-list'), attention);
+  document.querySelector('#pending-empty').hidden = Boolean(pending.length);
+  renderCheckLinks(document.querySelector('#pending-list'), pending);
+
+  const mechanic = summarize(mechanicChecks);
+  const mechanicPaused = mechanicChecks.filter((item) => ratingOf(item) === 'pause');
+  const mechanicPending = mechanicChecks.filter((item) => state.checks[item.id] === 'pending');
+  document.querySelector('#mechanic-score').textContent = areaDescription(mechanic) +
+    (mechanicPending.length ? ' · ' + mechanicPending.length +
+      (mechanicPending.length === 1 ? ' pendente' : ' pendentes') : '');
+  document.querySelector('#mechanic-pause').hidden = !mechanicPaused.length;
+  renderCheckLinks(document.querySelector('#mechanic-pause-list'), mechanicPaused);
+
+  const transfer = state.checks['item-transferencia'];
+  document.querySelector('#transfer-status').textContent =
+    transfer === 'done' ? 'Conferido' : transfer === 'pending' ? 'Pendente' : 'Sem marcação';
 }
 
 function followStageHash(hash, moveFocus = false) {
@@ -1033,9 +1184,31 @@ document.addEventListener('click', (event) => {
   if (view) openView(view.dataset.view);
   const link = event.target.closest('a[href^="#"]');
   if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-    followStageHash(link.hash, true);
-    followPartHash(link.hash, true);
+    const follow = () => {
+      followStageHash(link.hash, true);
+      followPartHash(link.hash, true);
+    };
+    // The browser does not emit hashchange when it revisits the same anchor.
+    if (link.hash === location.hash) requestAnimationFrame(follow);
+    else follow();
   }
+});
+
+document.addEventListener('change', (event) => {
+  const select = event.target.closest('.item-result');
+  if (!select) return;
+  const item = select.closest('.check').id;
+  const result = select.value;
+  if (Object.hasOwn(ratingValues, result)) {
+    state.checks[item] = 'done';
+    state.ratings[item] = result;
+  } else {
+    delete state.ratings[item];
+    if (result === 'pending' || result === 'done') state.checks[item] = result;
+    else delete state.checks[item];
+  }
+  save();
+  updateProgress();
 });
 
 notes.forEach((field) => {
